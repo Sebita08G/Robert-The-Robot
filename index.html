@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>¡Atrapa las frutas!</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="game-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">MINIJUEGO</p>
+        <h1>¡Atrapa las frutas!</h1>
+      </div>
+      <div class="stats" aria-live="polite">
+        <div class="stat"><span>Atrapadas</span><strong id="score">0</strong></div>
+        <div class="stat misses"><span>Perdidas</span><strong id="misses">0 / 10</strong></div>
+      </div>
+    </header>
+
+    <section class="game-area" aria-label="Zona de juego">
+      <div class="sun"></div>
+      <div class="cloud cloud-one"></div>
+      <div class="cloud cloud-two"></div>
+      <div class="ground"></div>
+      <div id="basket" class="basket" aria-label="Cesta del jugador">
+        <div class="basket-handle"></div>
+        <div class="basket-body"><span>🍓</span><span>🍊</span><span>🍇</span></div>
+      </div>
+      <div id="overlay" class="overlay">
+        <div class="overlay-card">
+          <div class="overlay-icon">🍎</div>
+          <h2 id="overlay-title">¡Prepárate!</h2>
+          <p id="overlay-message">Mueve la cesta con las flechas ← → y atrapa tantas frutas como puedas.</p>
+          <button id="start-button">Empezar a jugar</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>← → Mover cesta</span>
+      <span>¡No dejes caer 10 frutas!</span>
+    </footer>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>

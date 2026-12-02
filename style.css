@@ -1,0 +1,73 @@
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap');
+
+:root {
+  font-family: 'Nunito', system-ui, sans-serif;
+  color: #24413a;
+  background: #eaf6ef;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(circle at 15% 15%, #fff8df 0, transparent 28%), #eaf6ef;
+}
+.game-shell {
+  width: min(900px, 100%);
+  padding: 24px;
+  border-radius: 26px;
+  background: #fff;
+  box-shadow: 0 18px 55px #24413a1c;
+}
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 18px; }
+.eyebrow { margin: 0 0 3px; color: #68a58a; font-size: 11px; font-weight: 900; letter-spacing: 2px; }
+h1 { margin: 0; font-size: clamp(24px, 4vw, 34px); font-weight: 900; }
+.stats { display: flex; gap: 10px; }
+.stat { min-width: 90px; padding: 8px 14px; border-radius: 14px; background: #eff8f2; text-align: center; }
+.stat span { display: block; color: #6a8c7c; font-size: 11px; font-weight: 800; }
+.stat strong { font-size: 21px; }
+.stat.misses { background: #fff2e9; }
+.stat.misses strong { color: #e07845; }
+.game-area {
+  position: relative;
+  height: min(520px, 62vh);
+  min-height: 360px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: linear-gradient(#bce9f4 0%, #e5f7e9 72%, #c4e7b5 72%);
+  border: 2px solid #e1f0e5;
+}
+.sun { position: absolute; width: 76px; height: 76px; top: 35px; right: 9%; border-radius: 50%; background: #ffdf83; box-shadow: 0 0 0 13px #ffdf8330; }
+.cloud { position: absolute; width: 90px; height: 25px; border-radius: 30px; background: #ffffffb8; }
+.cloud::before, .cloud::after { content: ''; position: absolute; bottom: 7px; border-radius: 50%; background: inherit; }
+.cloud::before { width: 38px; height: 38px; left: 15px; }
+.cloud::after { width: 29px; height: 29px; left: 43px; }
+.cloud-one { top: 95px; left: 13%; }
+.cloud-two { top: 175px; right: 18%; transform: scale(.75); }
+.ground { position: absolute; bottom: 0; width: 100%; height: 18px; background: #8fc77d; border-top: 4px solid #a9d894; }
+.basket { position: absolute; z-index: 2; bottom: 19px; left: 50%; width: 104px; height: 66px; transform: translateX(-50%); }
+.basket-handle { position: absolute; left: 15px; top: -13px; width: 74px; height: 27px; border: 7px solid #a45e32; border-bottom: 0; border-radius: 45px 45px 0 0; }
+.basket-body { position: absolute; inset: 5px 0 0; display: flex; justify-content: center; align-items: center; gap: 2px; overflow: hidden; border: 5px solid #a45e32; border-top: 7px solid #c27b42; border-radius: 9px 9px 24px 24px; background: repeating-linear-gradient(90deg, #d99551 0 10px, #c47a3c 10px 15px); box-shadow: 0 5px 0 #854824; }
+.basket-body span { font-size: 20px; filter: drop-shadow(0 2px 1px #70421b55); }
+.fruit { position: absolute; z-index: 1; top: -45px; font-size: 32px; line-height: 1; user-select: none; filter: drop-shadow(0 3px 2px #31513a30); }
+.overlay { position: absolute; z-index: 5; inset: 0; display: grid; place-items: center; background: #23443b55; backdrop-filter: blur(3px); }
+.overlay.hidden { display: none; }
+.overlay-card { width: min(360px, calc(100% - 32px)); padding: 27px 25px; border-radius: 22px; background: white; text-align: center; box-shadow: 0 15px 40px #193c3033; }
+.overlay-icon { font-size: 42px; }
+.overlay-card h2 { margin: 8px 0; font-size: 27px; }
+.overlay-card p { margin: 0 0 20px; color: #678176; line-height: 1.5; }
+button { border: 0; border-radius: 12px; padding: 12px 22px; color: white; background: #31966e; font: inherit; font-weight: 900; cursor: pointer; box-shadow: 0 4px 0 #237553; }
+button:hover { background: #27845f; }
+button:active { transform: translateY(2px); box-shadow: 0 2px 0 #237553; }
+.footer { display: flex; justify-content: space-between; gap: 12px; padding: 15px 4px 0; color: #729184; font-size: 13px; font-weight: 800; }
+@media (max-width: 560px) {
+  body { padding: 10px; }
+  .game-shell { padding: 14px; border-radius: 20px; }
+  .topbar { align-items: flex-start; flex-direction: column; }
+  .stats { width: 100%; }
+  .stat { flex: 1; }
+  .game-area { min-height: 390px; height: 60vh; }
+  .footer { font-size: 11px; }
+}
