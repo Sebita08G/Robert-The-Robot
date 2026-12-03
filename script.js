@@ -50,7 +50,7 @@
     idle: { frames: [0, 1, 2], duration: 0.24, loop: true },
     run:  { frames: [3, 4, 5, 6, 7, 8], duration: 0.105, loop: true },
     dash: { frames: [9, 10, 11], duration: 0.073, loop: false },
-    slip: { frames: [12, 13, 14, 15, 16, 17], duration: 0.12, loop: false }
+    slip: { frames: [0, 1, 2, 3, 4], duration: 0.12, loop: false }
   };
 
   // Missa is deliberately drawn much larger than Robert.
@@ -213,8 +213,8 @@
 
   function triggerSlip() {
     if (player.slipTimer > 0) return;
-    // Six slip/recovery frames at 0.12 s each: finish the animation cleanly.
-    player.slipTimer = 0.72;
+    // Five complete slip/recovery poses at 0.12 s each.
+    player.slipTimer = 0.60;
     player.dashTimer = 0;
     player.velocityX = 0;
     player.dashCooldown = Math.max(player.dashCooldown, 0.45);
@@ -505,7 +505,45 @@
     }
   }
 
+  // The slip poses occupy custom-width areas in the bottom row, not six equal cells.
+  // Cropping them as a regular 6-column sheet cuts the robot into pieces.
+  const slipSourceFrames = [
+    { x: 0, y: 680, width: 300, height: 290 },
+    { x: 280, y: 700, width: 330, height: 270 },
+    { x: 610, y: 735, width: 360, height: 235 },
+    { x: 950, y: 720, width: 320, height: 250 },
+    { x: 1270, y: 690, width: 266, height: 280 }
+  ];
+
   function drawPlayer() {
+    if (player.state === 'slip') {
+      const source = slipSourceFrames[player.frameIndex] ?? slipSourceFrames[0];
+      const scale = player.height / ROBOT_FRAME_HEIGHT;
+      const drawWidth = source.width * scale;
+      const drawHeight = source.height * scale;
+      const drawX = player.x + (player.width - drawWidth) / 2;
+      const drawY = player.y + player.height - drawHeight;
+
+      ctx.save();
+      if (player.facing < 0) {
+        ctx.translate(player.x + player.width / 2, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(
+          robotSheet,
+          source.x, source.y, source.width, source.height,
+          -drawWidth / 2, drawY, drawWidth, drawHeight
+        );
+      } else {
+        ctx.drawImage(
+          robotSheet,
+          source.x, source.y, source.width, source.height,
+          drawX, drawY, drawWidth, drawHeight
+        );
+      }
+      ctx.restore();
+      return;
+    }
+
     const animation = robotAnimations[player.state];
     const frame = animation.frames[player.frameIndex] ?? animation.frames[0];
     const sx = (frame % ROBOT_COLUMNS) * ROBOT_FRAME_WIDTH;
