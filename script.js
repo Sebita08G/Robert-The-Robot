@@ -59,7 +59,8 @@
     throwTimer: 0,
     animationTimer: 0,
     frameIndex: 0,
-    nextThrow: 1.4
+    nextThrow: 1.4,
+    nextThrowSide: 'right'
   };
 
   const eggs = [];
@@ -110,13 +111,14 @@
     setRobotState('dash');
   }
 
-  function spawnEggFromHand() {
+  function spawnEggFromHand(side) {
     const width = 58;
     const height = 72;
 
-    // The egg is released from the palm in Missa's final raised-hand pose
+    // Alternate between the two palms in Missa's final raised-hand pose
     // (frame 7: bottom row, fourth column).
-    const handX = missa.x + missa.width * 0.82;
+    const handOffsetX = side === 'left' ? 0.18 : 0.82;
+    const handX = missa.x + missa.width * handOffsetX;
     const handY = missa.y + missa.height * 0.35;
     const startX = handX - width * 0.5;
     const startY = handY - height * 0.5;
@@ -137,8 +139,8 @@
     const previousTarget = lastEggTargetX ?? playerCenter;
     const mapMin = 35;
     const mapMax = WIDTH - width - 35;
-    const minTargetX = Math.max(mapMin, playerCenter - 190, previousTarget - 115);
-    const maxTargetX = Math.min(mapMax, playerCenter + 190, previousTarget + 115);
+    const minTargetX = Math.max(mapMin, playerCenter - 250, previousTarget - 175);
+    const maxTargetX = Math.min(mapMax, playerCenter + 250, previousTarget + 175);
     const targetX = minTargetX <= maxTargetX
       ? minTargetX + Math.random() * (maxTargetX - minTargetX)
       : Math.max(mapMin, Math.min(mapMax, (playerCenter + previousTarget) / 2));
@@ -170,7 +172,8 @@
 
         // Release the egg only when the throwing animation reaches its raised-hand pose.
         if (missa.frameIndex === 3) {
-          spawnEggFromHand();
+          spawnEggFromHand(missa.nextThrowSide);
+          missa.nextThrowSide = missa.nextThrowSide === 'right' ? 'left' : 'right';
         }
       }
 
