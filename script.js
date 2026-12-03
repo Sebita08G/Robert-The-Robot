@@ -22,6 +22,7 @@
   const eggSheet = new Image();
   const bananaSheet = new Image();
   const starPaddleSheet = new Image();
+  const elephantSheet = new Image();
 
   background.src = 'assets/images/stage/stage.png';
   robotSheet.src = 'assets/images/player/player.png';
@@ -29,6 +30,7 @@
   eggSheet.src = 'assets/images/items/egg.png';
   bananaSheet.src = 'assets/images/items/banana.png';
   starPaddleSheet.src = 'assets/images/items/invencibility.png';
+  elephantSheet.src = 'assets/images/items/ELEPHANT.png';
 
   const keys = new Set();
 
@@ -78,6 +80,9 @@
   let lastEggTargetX = null;
   let throwsSinceBanana = 0;
   let eggsCaught = 0;
+  let elephantCelebrationTimer = 0;
+  let elephantAnimationTimer = 0;
+  let elephantFrame = 0;
   let gameElapsedTime = 0;
   let previousTime = 0;
   let loaded = 0;
@@ -85,14 +90,14 @@
 
   function assetLoaded() {
     loaded++;
-    if (loaded === 6 && !started) {
+    if (loaded === 7 && !started) {
       started = true;
       loading.classList.add('hidden');
       requestAnimationFrame(loop);
     }
   }
 
-  for (const asset of [background, robotSheet, missaSheet, eggSheet, bananaSheet, starPaddleSheet]) {
+  for (const asset of [background, robotSheet, missaSheet, eggSheet, bananaSheet, starPaddleSheet, elephantSheet]) {
     asset.addEventListener('load', assetLoaded);
     asset.addEventListener('error', () => {
       loading.textContent = 'NO SE PUDO CARGAR UNO DE LOS RECURSOS';
@@ -378,6 +383,11 @@
       if (overlaps(playerHitbox, eggHitbox)) {
         eggs.splice(i, 1);
         eggsCaught++;
+        if (eggsCaught % 100 === 0) {
+          elephantCelebrationTimer = 2.2;
+          elephantAnimationTimer = 0;
+          elephantFrame = 0;
+        }
         continue;
       }
 
@@ -505,6 +515,14 @@
 
   function update(dt) {
     gameElapsedTime += dt;
+    if (elephantCelebrationTimer > 0) {
+      elephantCelebrationTimer = Math.max(0, elephantCelebrationTimer - dt);
+      elephantAnimationTimer += dt;
+      if (elephantAnimationTimer >= 0.07) {
+        elephantAnimationTimer -= 0.07;
+        elephantFrame = 1 - elephantFrame;
+      }
+    }
     player.invincibleTimer = Math.max(0, player.invincibleTimer - dt);
     if (player.invincibleTimer > 0) player.invinciblePulse += dt;
     player.dashCooldown = Math.max(0, player.dashCooldown - dt);
@@ -683,6 +701,23 @@
     ctx.restore();
   }
 
+  function drawElephantCelebration() {
+    if (elephantCelebrationTimer <= 0) return;
+    // ELEPHANT.png contains two square frames side by side: normal and sparkling.
+    const frameSize = elephantSheet.height;
+    const displaySize = 300;
+    const sx = elephantFrame * frameSize;
+    ctx.save();
+    ctx.drawImage(
+      elephantSheet,
+      sx, 0, frameSize, frameSize,
+      (WIDTH - displaySize) / 2,
+      (HEIGHT - displaySize) / 2,
+      displaySize, displaySize
+    );
+    ctx.restore();
+  }
+
   function drawHUD() {
     ctx.save();
     ctx.fillStyle = '#171820dd';
@@ -708,6 +743,7 @@
     drawStarPaddles();
     drawBananas();
     drawPlayer();
+    drawElephantCelebration();
     drawHUD();
   }
 
