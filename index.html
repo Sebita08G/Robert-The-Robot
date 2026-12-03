@@ -3,44 +3,38 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>¡Atrapa las frutas!</title>
+  <meta name="theme-color" content="#171820">
+  <title>Robert The Robot</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main class="game-shell">
-    <header class="topbar">
-      <div>
-        <p class="eyebrow">MINIJUEGO</p>
-        <h1>¡Atrapa las frutas!</h1>
-      </div>
-      <div class="stats" aria-live="polite">
-        <div class="stat"><span>Atrapadas</span><strong id="score">0</strong></div>
-        <div class="stat misses"><span>Perdidas</span><strong id="misses">0 / 10</strong></div>
-      </div>
-    </header>
-
-    <section class="game-area" aria-label="Zona de juego">
-      <div class="sun"></div>
-      <div class="cloud cloud-one"></div>
-      <div class="cloud cloud-two"></div>
-      <div class="ground"></div>
-      <div id="basket" class="basket" aria-label="Cesta del jugador">
-        <div class="basket-handle"></div>
-        <div class="basket-body"><span>🍓</span><span>🍊</span><span>🍇</span></div>
-      </div>
-      <div id="overlay" class="overlay">
-        <div class="overlay-card">
-          <div class="overlay-icon">🍎</div>
-          <h2 id="overlay-title">¡Prepárate!</h2>
-          <p id="overlay-message">Mueve la cesta con las flechas ← → y atrapa tantas frutas como puedas.</p>
-          <button id="start-button">Empezar a jugar</button>
+  <main class="game">
+    <header class="game-header">
+      <div class="brand">
+        <span class="brand-mark">R</span>
+        <div>
+          <p class="eyebrow">PRIMER NIVEL</p>
+          <h1>ROBERT <span>THE ROBOT</span></h1>
         </div>
       </div>
+      <p class="stage-label">HABITACIÓN 01</p>
+    </header>
+
+    <section class="screen" aria-label="Escenario del juego">
+      <canvas id="gameCanvas" width="960" height="640" aria-label="Controla a Robert con el teclado"></canvas>
+      <div class="loading" id="loading">CARGANDO ESCENARIO...</div>
     </section>
 
-    <footer class="footer">
-      <span>← → Mover cesta</span>
-      <span>¡No dejes caer 10 frutas!</span>
+    <footer class="controls">
+      <div class="control-group">
+        <span class="key">←</span><span class="key">→</span>
+        <span class="control-copy"><strong>MOVER</strong><small>o A / D</small></span>
+      </div>
+      <div class="control-group">
+        <span class="key key-wide">SHIFT</span>
+        <span class="control-copy"><strong>DASH</strong><small>también X o espacio</small></span>
+      </div>
+      <p class="hint">Muévete por la habitación y prueba el dash.</p>
     </footer>
   </main>
   <script src="script.js"></script>
