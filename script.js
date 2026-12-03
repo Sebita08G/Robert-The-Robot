@@ -7,11 +7,9 @@
   const HEIGHT = canvas.height;
 
   // Sprite sheet: 1536x1024, 6 columns x 3 rows.
-  // Each cell is 256x(1024/3), so do not use the old 512x341 dimensions.
   const COLUMNS = 6;
-  const ROWS = 3;
   const FRAME_WIDTH = 1536 / COLUMNS;
-  const FRAME_HEIGHT = 1024 / ROWS;
+  const FRAME_HEIGHT = 1024 / 3;
 
   const background = new Image();
   const robotSheet = new Image();
@@ -30,20 +28,16 @@
     dashDirection: 1,
     dashTimer: 0,
     dashCooldown: 0,
-    slipTimer: 0,
-    recoverTimer: 0,
     animationTimer: 0,
     frameIndex: 0
   };
 
-  // Frame map (left-to-right, top-to-bottom):
-  // 0-2 idle, 3-8 run, 9-12 dash, 13-15 skid, 16-17 recovery/standing.
+  // Sprite frames, numbered left-to-right and top-to-bottom:
+  // 0-2 idle, 3-8 run, 9-11 dash. Skid/trip frames are intentionally unused.
   const animations = {
-    idle:    { frames: [0, 1, 2], duration: 0.24, loop: true },
-    run:     { frames: [3, 4, 5, 6, 7, 8], duration: 0.105, loop: true },
-    dash:    { frames: [12, 9, 10, 11], duration: 0.055, loop: true },
-    slip:    { frames: [13, 14, 15], duration: 0.105, loop: true },
-    recover: { frames: [16, 17], duration: 0.12, loop: false }
+    idle: { frames: [0, 1, 2], duration: 0.24, loop: true },
+    run:  { frames: [3, 4, 5, 6, 7, 8], duration: 0.105, loop: true },
+    dash: { frames: [9, 10, 11], duration: 0.073, loop: false }
   };
 
   let previousTime = 0;
@@ -78,8 +72,7 @@
   }
 
   function beginDash() {
-    if (player.dashCooldown > 0 || player.dashTimer > 0 ||
-        player.slipTimer > 0 || player.recoverTimer > 0) return;
+    if (player.dashCooldown > 0 || player.dashTimer > 0) return;
 
     const input = horizontalInput();
     player.dashDirection = input || player.facing;
@@ -100,25 +93,8 @@
       setState('dash');
 
       if (player.dashTimer === 0) {
-        player.slipTimer = 0.34;
-        player.velocityX = player.dashDirection * 610;
-        setState('slip');
-      }
-    } else if (player.slipTimer > 0) {
-      player.slipTimer = Math.max(0, player.slipTimer - dt);
-      player.velocityX *= Math.exp(-4.8 * dt);
-      setState('slip');
-
-      if (player.slipTimer === 0) {
-        player.recoverTimer = 0.24;
+        // End the dash directly: no slipping, stumbling, or recovery animation.
         player.velocityX = 0;
-        setState('recover');
-      }
-    } else if (player.recoverTimer > 0) {
-      player.recoverTimer = Math.max(0, player.recoverTimer - dt);
-      setState('recover');
-
-      if (player.recoverTimer === 0) {
         setState(input !== 0 ? 'run' : 'idle');
       }
     } else if (input !== 0) {
