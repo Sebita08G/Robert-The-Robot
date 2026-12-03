@@ -212,7 +212,8 @@
 
   function triggerSlip() {
     if (player.slipTimer > 0) return;
-    player.slipTimer = 0.95;
+    // Six slip/recovery frames at 0.12 s each: finish the animation cleanly.
+    player.slipTimer = 0.72;
     player.dashTimer = 0;
     player.velocityX = 0;
     player.dashCooldown = Math.max(player.dashCooldown, 0.45);
@@ -229,9 +230,16 @@
 
         // Release the egg only when the throwing animation reaches its raised-hand pose.
         if (missa.frameIndex === 3) {
-          // DEBUG: temporarily launch only bananas to verify their
-          // spawning, movement, rendering, and collision behavior.
-          spawnBananaFromHand(missa.nextThrowSide);
+          // Each throw has a 20% banana chance. After four eggs in a row,
+          // force a banana so at least one appears in every five throws.
+          const throwBanana = throwsSinceBanana >= 4 || Math.random() < 0.20;
+          if (throwBanana) {
+            spawnBananaFromHand(missa.nextThrowSide);
+            throwsSinceBanana = 0;
+          } else {
+            spawnEggFromHand(missa.nextThrowSide);
+            throwsSinceBanana++;
+          }
           missa.nextThrowSide = missa.nextThrowSide === 'right' ? 'left' : 'right';
         }
       }
@@ -356,13 +364,19 @@
         width: banana.width - 20, height: banana.height - 18
       };
       if (overlaps(playerHitbox, hitbox)) {
+        // A dash clears a banana that has already landed without slipping.
         if (banana.onFloor && player.dashTimer > 0) {
           bananas.splice(i, 1);
           continue;
         }
+
+        // Any actual slip consumes the banana, whether it was airborne
+        // or already on the floor, so it cannot trigger repeatedly.
         if (!banana.hitPlayer) {
           banana.hitPlayer = true;
           triggerSlip();
+          bananas.splice(i, 1);
+          continue;
         }
       } else {
         banana.hitPlayer = false;
