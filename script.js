@@ -1,151 +1,182 @@
-const gameArea = document.querySelector('.game-area');
-const basket = document.getElementById('basket');
-const scoreElement = document.getElementById('score');
-const missesElement = document.getElementById('misses');
-const overlay = document.getElementById('overlay');
-const overlayTitle = document.getElementById('overlay-title');
-const overlayMessage = document.getElementById('overlay-message');
-const startButton = document.getElementById('start-button');
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const loading = document.getElementById('loading');
 
-const fruitTypes = ['🍎', '🍊', '🍐', '🍓', '🍇', '🍌', '🍉', '🍒'];
-const keys = { ArrowLeft: false, ArrowRight: false };
-let basketX = 0;
-let score = 0;
-let misses = 0;
-let fruits = [];
-let running = false;
-let lastTime = 0;
-let spawnTimer = 0;
-let animationId = null;
-let speed = 180;
+  const WIDTH = canvas.width;
+  const HEIGHT = canvas.height;
+  const SPRITE_COLUMNS = 6;
+  const SPRITE_ROWS = 3;
+  const FRAME_WIDTH = 512 / SPRITE_COLUMNS;
+  const FRAME_HEIGHT = 341 / SPRITE_ROWS;
 
-function setBasketPosition() {
-  const max = gameArea.clientWidth - basket.offsetWidth;
-  basketX = Math.max(0, Math.min(max, basketX));
-  basket.style.left = `${basketX}px`;
-  basket.style.transform = 'none';
-}
+  const background = new Image();
+  const robotSheet = new Image();
+  background.src = 'assets/images/stage/stage.png';
+  robotSheet.src = 'assets/images/player/player.png';
 
-function resetGame() {
-  fruits.forEach(fruit => fruit.element.remove());
-  fruits = [];
-  score = 0;
-  misses = 0;
-  speed = 180;
-  spawnTimer = 0;
-  scoreElement.textContent = score;
-  missesElement.textContent = `${misses} / 10`;
-  basketX = (gameArea.clientWidth - basket.offsetWidth) / 2;
-  setBasketPosition();
-}
-
-function spawnFruit() {
-  const element = document.createElement('div');
-  element.className = 'fruit';
-  element.textContent = fruitTypes[Math.floor(Math.random() * fruitTypes.length)];
-  const x = Math.random() * (gameArea.clientWidth - 38);
-  element.style.left = `${x}px`;
-  gameArea.appendChild(element);
-  fruits.push({ element, x, y: -45, size: 34 });
-}
-
-function endGame() {
-  running = false;
-  cancelAnimationFrame(animationId);
-  overlayTitle.textContent = '¡Fin de la partida!';
-  overlayMessage.textContent = `Has atrapado ${score} fruta${score === 1 ? '' : 's'}. ¡Inténtalo de nuevo y supera tu récord!`;
-  startButton.textContent = 'Volver a jugar';
-  overlay.classList.remove('hidden');
-}
-
-function update(timestamp) {
-  if (!running) return;
-  const delta = Math.min((timestamp - lastTime) / 1000 || 0, 0.04);
-  lastTime = timestamp;
-
-  if (keys.ArrowLeft) basketX -= 360 * delta;
-  if (keys.ArrowRight) basketX += 360 * delta;
-  setBasketPosition();
-
-  spawnTimer += delta;
-  const spawnInterval = Math.max(0.48, 1.05 - score * 0.012);
-  if (spawnTimer >= spawnInterval) {
-    spawnFruit();
-    spawnTimer = 0;
-  }
-
-  const basketRect = {
-    left: basketX + 5,
-    right: basketX + basket.offsetWidth - 5,
-    top: gameArea.clientHeight - basket.offsetHeight - 22,
-    bottom: gameArea.clientHeight - 18
+  const keys = new Set();
+  const player = {
+    x: WIDTH / 2 - 56,
+    y: HEIGHT - 178,
+    width: 112,
+    height: 150,
+    velocityX: 0,
+    facing: 1,
+    state: 'idle',
+    dashDirection: 1,
+    dashTimer: 0,
+    dashCooldown: 0,
+    slipTimer: 0,
+    recoverTimer: 0,
+    animationTimer: 0,
+    frameIndex: 0
   };
 
-  fruits = fruits.filter(fruit => {
-    fruit.y += speed * delta;
-    fruit.element.style.top = `${fruit.y}px`;
+  const animations = {
+    idle:     { frames: [0, 1, 2, 16], duration: 0.28 },
+    run:      { frames: [3, 4, 5, 6, 7, 8], duration: 0.095 },
+    dash:     { frames: [9, 10, 11, 12], duration: 0.065 },
+    slip:     { frames: [13, 14], duration: 0.13 },
+    recover:  { frames: [15], duration: 0.18 }
+  };
 
-    const fruitLeft = fruit.x + 5;
-    const fruitRight = fruit.x + fruit.size - 5;
-    const fruitBottom = fruit.y + fruit.size;
-    const caught = fruitRight > basketRect.left &&
-      fruitLeft < basketRect.right &&
-      fruitBottom >= basketRect.top &&
-      fruit.y < basketRect.bottom;
+  let previousTime = 0;
+  let loaded = 0;
 
-    if (caught) {
-      fruit.element.remove();
-      score++;
-      scoreElement.textContent = score;
-      speed = Math.min(330, 180 + score * 3);
-      return false;
+  function assetLoaded() {
+    loaded++;
+    if (loaded === 2) {
+      loading.classList.add('hidden');
+      requestAnimationFrame(loop);
     }
+  }
+  background.addEventListener('load', assetLoaded);
+  robotSheet.addEventListener('load', assetLoaded);
+  background.addEventListener('error', () => loading.textContent = 'NO SE PUDO CARGAR LA HABITACIÓN');
+  robotSheet.addEventListener('error', () => loading.textContent = 'NO SE PUDO CARGAR EL SPRITE DEL ROBOT');
 
-    if (fruit.y > gameArea.clientHeight) {
-      fruit.element.remove();
-      misses++;
-      missesElement.textContent = `${misses} / 10`;
-      if (misses >= 10) {
-        endGame();
+  function horizontalInput() {
+    const left = keys.has('ArrowLeft') || keys.has('a') || keys.has('A');
+    const right = keys.has('ArrowRight') || keys.has('d') || keys.has('D');
+    return (right ? 1 : 0) - (left ? 1 : 0);
+  }
+
+  function beginDash() {
+    if (player.dashCooldown > 0 || player.dashTimer > 0 || player.slipTimer > 0 || player.recoverTimer > 0) return;
+    const input = horizontalInput();
+    player.dashDirection = input || player.facing;
+    player.facing = player.dashDirection;
+    player.velocityX = player.dashDirection * 860;
+    player.dashTimer = 0.22;
+    player.dashCooldown = 0.55;
+    player.state = 'dash';
+    player.animationTimer = 0;
+    player.frameIndex = 0;
+  }
+
+  function update(dt) {
+    player.dashCooldown = Math.max(0, player.dashCooldown - dt);
+
+    const input = horizontalInput();
+    if (player.dashTimer > 0) {
+      player.dashTimer = Math.max(0, player.dashTimer - dt);
+      player.velocityX = player.dashDirection * 860;
+      player.state = 'dash';
+      if (player.dashTimer === 0) {
+        player.slipTimer = 0.34;
+        player.velocityX = player.dashDirection * 610;
+        player.animationTimer = 0;
+        player.frameIndex = 0;
       }
-      return false;
+    } else if (player.slipTimer > 0) {
+      player.slipTimer = Math.max(0, player.slipTimer - dt);
+      player.velocityX *= Math.exp(-4.8 * dt);
+      player.state = 'slip';
+      if (player.slipTimer === 0) {
+        player.recoverTimer = 0.16;
+        player.velocityX = 0;
+        player.animationTimer = 0;
+        player.frameIndex = 0;
+      }
+    } else if (player.recoverTimer > 0) {
+      player.recoverTimer = Math.max(0, player.recoverTimer - dt);
+      player.state = 'recover';
+    } else if (input !== 0) {
+      player.facing = input;
+      player.velocityX = input * 320;
+      player.state = 'run';
+    } else {
+      player.velocityX = 0;
+      player.state = 'idle';
     }
-    return true;
+
+    player.x += player.velocityX * dt;
+    const maxX = WIDTH - player.width - 8;
+    if (player.x < 8) {
+      player.x = 8;
+      if (player.velocityX < 0) player.velocityX = 0;
+    } else if (player.x > maxX) {
+      player.x = maxX;
+      if (player.velocityX > 0) player.velocityX = 0;
+    }
+
+    const animation = animations[player.state];
+    player.animationTimer += dt;
+    if (player.animationTimer >= animation.duration) {
+      player.animationTimer %= animation.duration;
+      player.frameIndex = (player.frameIndex + 1) % animation.frames.length;
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, WIDTH, HEIGHT);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(background, 0, 0, WIDTH, HEIGHT);
+
+    const animation = animations[player.state];
+    const frame = animation.frames[player.frameIndex] ?? animation.frames[0];
+    const sourceX = (frame % SPRITE_COLUMNS) * FRAME_WIDTH;
+    const sourceY = Math.floor(frame / SPRITE_COLUMNS) * FRAME_HEIGHT;
+
+    ctx.save();
+    if (player.facing < 0) {
+      ctx.translate(player.x + player.width, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(
+        robotSheet,
+        sourceX, sourceY, FRAME_WIDTH, FRAME_HEIGHT,
+        0, player.y, player.width, player.height
+      );
+    } else {
+      ctx.drawImage(
+        robotSheet,
+        sourceX, sourceY, FRAME_WIDTH, FRAME_HEIGHT,
+        player.x, player.y, player.width, player.height
+      );
+    }
+    ctx.restore();
+  }
+
+  function loop(timestamp) {
+    const dt = Math.min((timestamp - (previousTime || timestamp)) / 1000, 0.04);
+    previousTime = timestamp;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  document.addEventListener('keydown', event => {
+    const key = event.key;
+    if (['ArrowLeft', 'ArrowRight', ' ', 'Shift'].includes(key)) event.preventDefault();
+    keys.add(key);
+    if (key === 'Shift' || key === 'x' || key === 'X' || key === ' ') {
+      if (!event.repeat) beginDash();
+    }
   });
 
-  if (running) animationId = requestAnimationFrame(update);
-}
+  document.addEventListener('keyup', event => keys.delete(event.key));
+  window.addEventListener('blur', () => keys.clear());
 
-function startGame() {
-  resetGame();
-  overlay.classList.add('hidden');
-  running = true;
-  lastTime = 0;
-  animationId = requestAnimationFrame(update);
-}
-
-document.addEventListener('keydown', event => {
-  if (event.key in keys) {
-    event.preventDefault();
-    keys[event.key] = true;
-  }
-});
-document.addEventListener('keyup', event => {
-  if (event.key in keys) keys[event.key] = false;
-});
-window.addEventListener('blur', () => {
-  keys.ArrowLeft = false;
-  keys.ArrowRight = false;
-});
-window.addEventListener('resize', () => {
-  if (!running) {
-    basketX = (gameArea.clientWidth - basket.offsetWidth) / 2;
-    setBasketPosition();
-  } else {
-    setBasketPosition();
-  }
-});
-startButton.addEventListener('click', startGame);
-
-basketX = (gameArea.clientWidth - basket.offsetWidth) / 2;
-setBasketPosition();
+  // Dibujar el escenario tan pronto como estén disponibles los dos recursos.
+})();
