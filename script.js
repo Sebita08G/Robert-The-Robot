@@ -142,7 +142,7 @@
     const mapMin = 35;
     const mapMax = WIDTH - width - 35;
     const dashReach = 180;
-    const targetSpacing = 260;
+    const targetSpacing = 340;
     const minTargetX = Math.max(mapMin, playerCenter - dashReach, previousTarget - targetSpacing);
     const maxTargetX = Math.min(mapMax, playerCenter + dashReach, previousTarget + targetSpacing);
 
