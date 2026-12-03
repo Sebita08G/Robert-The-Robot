@@ -122,8 +122,8 @@
 
     // Give the egg enough upward speed to travel completely above the canvas,
     // then let it descend slowly enough for Robert to react to its landing zone.
-    const gravity = 300;
-    const launchVelocityY = -720;
+    const gravity = 90;
+    const launchVelocityY = -300;
     const floorY = HEIGHT - 24;
     const distanceToFloor = floorY - startY - height;
     const flightTime = (
