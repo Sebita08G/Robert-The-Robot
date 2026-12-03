@@ -133,17 +133,26 @@
       -launchVelocityY +
       Math.sqrt(launchVelocityY * launchVelocityY + 2 * gravity * distanceToFloor)
     ) / gravity;
-    // Keep each landing zone close to Robert and to the previous egg's landing zone.
-    // This prevents impossible, screen-wide jumps between consecutive catches.
+    // Spread consecutive landing points farther apart to encourage dashing,
+    // but keep every new target within one dash of Robert's current position.
+    // Dash travel is about 189 px (860 px/s for 0.22 s); use a 180 px limit
+    // to leave a small safety margin for the catch hitbox.
     const playerCenter = player.x + player.width / 2;
     const previousTarget = lastEggTargetX ?? playerCenter;
     const mapMin = 35;
     const mapMax = WIDTH - width - 35;
-    const minTargetX = Math.max(mapMin, playerCenter - 250, previousTarget - 175);
-    const maxTargetX = Math.min(mapMax, playerCenter + 250, previousTarget + 175);
+    const dashReach = 180;
+    const targetSpacing = 260;
+    const minTargetX = Math.max(mapMin, playerCenter - dashReach, previousTarget - targetSpacing);
+    const maxTargetX = Math.min(mapMax, playerCenter + dashReach, previousTarget + targetSpacing);
+
+    // If Robert has moved far away since the previous throw, prioritize a
+    // reachable target rather than creating an impossible catch.
     const targetX = minTargetX <= maxTargetX
       ? minTargetX + Math.random() * (maxTargetX - minTargetX)
-      : Math.max(mapMin, Math.min(mapMax, (playerCenter + previousTarget) / 2));
+      : Math.max(mapMin, Math.min(mapMax,
+          playerCenter + (Math.random() * 2 - 1) * dashReach
+        ));
     lastEggTargetX = targetX;
 
     eggs.push({
