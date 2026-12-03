@@ -70,7 +70,7 @@
   const eggs = [];
   const bananas = [];
   let lastEggTargetX = null;
-  let consecutiveEggThrows = 0;
+  let throwsSinceBanana = 0;
   let eggsCaught = 0;
   let previousTime = 0;
   let loaded = 0;
@@ -178,8 +178,8 @@
   }
 
   function spawnBananaFromHand(side) {
-    const width = 64;
-    const height = 68;
+    const width = 88;
+    const height = 92;
     const handOffsetX = side === 'left' ? 0.18 : 0.82;
     const startX = missa.x + missa.width * handOffsetX - width * 0.5;
     const startY = missa.y + missa.height * 0.35 - height * 0.5;
@@ -229,15 +229,17 @@
 
         // Release the egg only when the throwing animation reaches its raised-hand pose.
         if (missa.frameIndex === 3) {
-          // A banana has a 20% chance on each throw, but never allow
-          // more than four consecutive eggs: the fifth throw is guaranteed banana.
-          const throwBanana = consecutiveEggThrows >= 4 || Math.random() < 0.20;
+          // Roll independently on every throw. If four eggs have already
+          // been thrown since the last banana, force a banana on this throw.
+          const forceBanana = throwsSinceBanana >= 4;
+          const throwBanana = forceBanana || Math.random() < 0.20;
+
           if (throwBanana) {
             spawnBananaFromHand(missa.nextThrowSide);
-            consecutiveEggThrows = 0;
+            throwsSinceBanana = 0;
           } else {
             spawnEggFromHand(missa.nextThrowSide);
-            consecutiveEggThrows++;
+            throwsSinceBanana++;
           }
           missa.nextThrowSide = missa.nextThrowSide === 'right' ? 'left' : 'right';
         }
