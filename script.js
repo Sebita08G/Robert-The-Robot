@@ -109,14 +109,28 @@
     setRobotState('dash');
   }
 
-  function spawnEgg() {
+  function spawnEggFromHand() {
     const width = 58;
     const height = 72;
-    const startX = missa.x + missa.width * 0.55 - width / 2;
-    const startY = missa.y + missa.height * 0.63;
+
+    // Missa's final throwing frame is frame 7 (bottom row, fourth column).
+    // The raised hand is near the right edge and upper half of that frame.
+    const handX = missa.x + missa.width * 0.91;
+    const handY = missa.y + missa.height * 0.41;
+    const startX = handX - width * 0.45;
+    const startY = handY - height * 0.5;
+
+    // Give the egg enough upward speed to travel completely above the canvas,
+    // then let it descend slowly enough for Robert to react to its landing zone.
+    const gravity = 420;
+    const launchVelocityY = -720;
     const floorY = HEIGHT - 24;
-    const flightTime = (640 + Math.sqrt(640 * 640 + 2 * 900 * (floorY - startY - height))) / 900;
-    const targetX = 45 + Math.random() * (WIDTH - width - 90);
+    const distanceToFloor = floorY - startY - height;
+    const flightTime = (
+      -launchVelocityY +
+      Math.sqrt(launchVelocityY * launchVelocityY + 2 * gravity * distanceToFloor)
+    ) / gravity;
+    const targetX = 35 + Math.random() * (WIDTH - width - 70);
 
     eggs.push({
       x: startX,
@@ -124,7 +138,8 @@
       width,
       height,
       velocityX: (targetX - startX) / flightTime,
-      velocityY: -640,
+      velocityY: launchVelocityY,
+      gravity,
       rotationFrame: 0,
       animationTimer: 0,
       broken: false,
@@ -135,15 +150,19 @@
 
   function updateMissa(dt) {
     if (missa.throwing) {
-      missa.throwTimer -= dt;
       missa.animationTimer += dt;
 
       if (missa.animationTimer >= 0.12) {
         missa.animationTimer -= 0.12;
         missa.frameIndex++;
+
+        // Release the egg only when the throwing animation reaches its raised-hand pose.
+        if (missa.frameIndex === 3) {
+          spawnEggFromHand();
+        }
       }
 
-      if (missa.frameIndex >= 4 || missa.throwTimer <= 0) {
+      if (missa.frameIndex >= 4) {
         missa.throwing = false;
         missa.frameIndex = 0;
         missa.animationTimer = 0;
@@ -159,10 +178,8 @@
 
       if (missa.nextThrow <= 0) {
         missa.throwing = true;
-        missa.throwTimer = 0.48;
         missa.animationTimer = 0;
         missa.frameIndex = 0;
-        spawnEgg();
         missa.nextThrow = 1.8 + Math.random() * 1.1;
       }
     }
@@ -197,7 +214,7 @@
         continue;
       }
 
-      egg.velocityY += 900 * dt;
+      egg.velocityY += egg.gravity * dt;
       egg.x += egg.velocityX * dt;
       egg.y += egg.velocityY * dt;
 
