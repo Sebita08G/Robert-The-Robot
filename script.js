@@ -224,7 +224,7 @@
   // The throw interval gradually decreases during the first four minutes.
   // After that, it stays at its minimum so the difficulty has a clear ceiling.
   function getThrowDelay() {
-    const rampDuration = 180;
+    const rampDuration = 90;
     const progress = Math.min(gameElapsedTime / rampDuration, 1);
     const random = Math.random();
     const initialMin = 0.9;
