@@ -362,6 +362,8 @@
           banana.hitPlayer = true;
           triggerSlip();
         }
+      } else {
+        banana.hitPlayer = false;
       }
 
       if (!banana.onFloor && banana.y + banana.height >= floorY) {
