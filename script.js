@@ -628,6 +628,12 @@
       const drawY = player.y + player.height - drawHeight;
 
       ctx.save();
+      if (player.invincibleTimer > 0) {
+        const glow = 0.65 + 0.35 * Math.sin(player.invinciblePulse * 15);
+        ctx.shadowColor = '#fff36b';
+        ctx.shadowBlur = 18 + glow * 18;
+        ctx.globalAlpha = 0.78 + glow * 0.22;
+      }
       if (player.facing < 0) {
         ctx.translate(player.x + player.width / 2, 0);
         ctx.scale(-1, 1);
