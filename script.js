@@ -204,8 +204,8 @@
         missa.throwing = true;
         missa.animationTimer = 0;
         missa.frameIndex = 0;
-        // Short pause after each throw: much denser egg waves.
-        missa.nextThrow = 0.15 + Math.random() * 0.2;
+        // Longer pause between throws so each egg is easier to track.
+        missa.nextThrow = 0.9 + Math.random() * 0.5;
       }
     }
   }
