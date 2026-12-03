@@ -51,10 +51,10 @@
 
   // Missa is deliberately drawn much larger than Robert.
   const missa = {
-    x: WIDTH / 2 - 150,
-    y: HEIGHT - 455,
-    width: 300,
-    height: 400,
+    x: WIDTH / 2 - 180,
+    y: HEIGHT - 520,
+    width: 360,
+    height: 480,
     throwing: false,
     throwTimer: 0,
     animationTimer: 0,
