@@ -122,7 +122,7 @@
 
     // Give the egg enough upward speed to travel completely above the canvas,
     // then let it descend slowly enough for Robert to react to its landing zone.
-    const gravity = 420;
+    const gravity = 300;
     const launchVelocityY = -720;
     const floorY = HEIGHT - 24;
     const distanceToFloor = floorY - startY - height;
@@ -130,7 +130,12 @@
       -launchVelocityY +
       Math.sqrt(launchVelocityY * launchVelocityY + 2 * gravity * distanceToFloor)
     ) / gravity;
-    const targetX = 35 + Math.random() * (WIDTH - width - 70);
+    // Keep landing points within a fair reaction range of Robert's current position.
+    const playerCenter = player.x + player.width / 2;
+    const targetRange = 260;
+    const minTargetX = Math.max(35, playerCenter - targetRange);
+    const maxTargetX = Math.min(WIDTH - width - 35, playerCenter + targetRange);
+    const targetX = minTargetX + Math.random() * (maxTargetX - minTargetX);
 
     eggs.push({
       x: startX,
@@ -180,7 +185,7 @@
         missa.throwing = true;
         missa.animationTimer = 0;
         missa.frameIndex = 0;
-        missa.nextThrow = 1.8 + Math.random() * 1.1;
+        missa.nextThrow = 1.0 + Math.random() * 0.5;
       }
     }
   }
