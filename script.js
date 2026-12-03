@@ -229,18 +229,9 @@
 
         // Release the egg only when the throwing animation reaches its raised-hand pose.
         if (missa.frameIndex === 3) {
-          // Roll independently on every throw. If four eggs have already
-          // been thrown since the last banana, force a banana on this throw.
-          const forceBanana = throwsSinceBanana >= 4;
-          const throwBanana = forceBanana || Math.random() < 0.20;
-
-          if (throwBanana) {
-            spawnBananaFromHand(missa.nextThrowSide);
-            throwsSinceBanana = 0;
-          } else {
-            spawnEggFromHand(missa.nextThrowSide);
-            throwsSinceBanana++;
-          }
+          // DEBUG: temporarily launch only bananas to verify their
+          // spawning, movement, rendering, and collision behavior.
+          spawnBananaFromHand(missa.nextThrowSide);
           missa.nextThrowSide = missa.nextThrowSide === 'right' ? 'left' : 'right';
         }
       }
