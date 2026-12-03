@@ -72,6 +72,7 @@
   let lastEggTargetX = null;
   let throwsSinceBanana = 0;
   let eggsCaught = 0;
+  let gameElapsedTime = 0;
   let previousTime = 0;
   let loaded = 0;
   let started = false;
@@ -220,6 +221,21 @@
     setRobotState('slip');
   }
 
+  // The throw interval gradually decreases during the first four minutes.
+  // After that, it stays at its minimum so the difficulty has a clear ceiling.
+  function getThrowDelay() {
+    const rampDuration = 240;
+    const progress = Math.min(gameElapsedTime / rampDuration, 1);
+    const random = Math.random();
+    const initialMin = 0.9;
+    const initialMax = 1.4;
+    const finalMin = 0.25;
+    const finalMax = 0.4;
+    const minDelay = initialMin + (finalMin - initialMin) * progress;
+    const maxDelay = initialMax + (finalMax - initialMax) * progress;
+    return minDelay + random * (maxDelay - minDelay);
+  }
+
   function updateMissa(dt) {
     if (missa.throwing) {
       missa.animationTimer += dt;
@@ -262,8 +278,8 @@
         missa.throwing = true;
         missa.animationTimer = 0;
         missa.frameIndex = 0;
-        // Longer pause between throws so each egg is easier to track.
-        missa.nextThrow = 0.9 + Math.random() * 0.5;
+        // The pause gets shorter as the run progresses, then remains capped.
+        missa.nextThrow = getThrowDelay();
       }
     }
   }
@@ -394,6 +410,7 @@
   }
 
   function update(dt) {
+    gameElapsedTime += dt;
     player.dashCooldown = Math.max(0, player.dashCooldown - dt);
     const input = horizontalInput();
 
