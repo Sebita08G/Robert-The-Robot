@@ -6,17 +6,28 @@
   const WIDTH = canvas.width;
   const HEIGHT = canvas.height;
 
-  // Sprite sheet: 1536x1024, 6 columns x 3 rows.
-  const COLUMNS = 6;
-  const FRAME_WIDTH = 1536 / COLUMNS;
-  const FRAME_HEIGHT = 1024 / 3;
+  // Robert's sheet: 1536x1024, 6 columns x 3 rows.
+  const ROBOT_COLUMNS = 6;
+  const ROBOT_FRAME_WIDTH = 1536 / ROBOT_COLUMNS;
+  const ROBOT_FRAME_HEIGHT = 1024 / 3;
+
+  // Missa and egg sheets: 1536x1024, 4 columns x 2 rows.
+  const FOUR_COLUMNS = 4;
+  const SHEET_FRAME_WIDTH = 1536 / FOUR_COLUMNS;
+  const SHEET_FRAME_HEIGHT = 1024 / 2;
 
   const background = new Image();
   const robotSheet = new Image();
+  const missaSheet = new Image();
+  const eggSheet = new Image();
+
   background.src = 'assets/images/stage/stage.png';
   robotSheet.src = 'assets/images/player/player.png';
+  missaSheet.src = 'assets/images/missa/missa.png';
+  eggSheet.src = 'assets/images/items/egg.png';
 
   const keys = new Set();
+
   const player = {
     x: WIDTH / 2 - 56,
     y: HEIGHT - 178,
@@ -32,33 +43,48 @@
     frameIndex: 0
   };
 
-  // Sprite frames, numbered left-to-right and top-to-bottom:
-  // 0-2 idle, 3-8 run, 9-11 dash. Skid/trip frames are intentionally unused.
-  const animations = {
+  const robotAnimations = {
     idle: { frames: [0, 1, 2], duration: 0.24, loop: true },
     run:  { frames: [3, 4, 5, 6, 7, 8], duration: 0.105, loop: true },
     dash: { frames: [9, 10, 11], duration: 0.073, loop: false }
   };
 
+  // Missa is deliberately drawn much larger than Robert.
+  const missa = {
+    x: WIDTH / 2 - 150,
+    y: HEIGHT - 455,
+    width: 300,
+    height: 400,
+    throwing: false,
+    throwTimer: 0,
+    animationTimer: 0,
+    frameIndex: 0,
+    nextThrow: 1.4
+  };
+
+  const eggs = [];
+  let eggsCaught = 0;
   let previousTime = 0;
   let loaded = 0;
   let started = false;
 
   function assetLoaded() {
     loaded++;
-    if (loaded === 2 && !started) {
+    if (loaded === 4 && !started) {
       started = true;
       loading.classList.add('hidden');
       requestAnimationFrame(loop);
     }
   }
 
-  background.addEventListener('load', assetLoaded);
-  robotSheet.addEventListener('load', assetLoaded);
-  background.addEventListener('error', () => loading.textContent = 'NO SE PUDO CARGAR LA HABITACIÓN');
-  robotSheet.addEventListener('error', () => loading.textContent = 'NO SE PUDO CARGAR EL SPRITE DEL ROBOT');
+  for (const asset of [background, robotSheet, missaSheet, eggSheet]) {
+    asset.addEventListener('load', assetLoaded);
+    asset.addEventListener('error', () => {
+      loading.textContent = 'NO SE PUDO CARGAR UNO DE LOS RECURSOS';
+    });
+  }
 
-  function setState(nextState) {
+  function setRobotState(nextState) {
     if (player.state === nextState) return;
     player.state = nextState;
     player.animationTimer = 0;
@@ -80,7 +106,130 @@
     player.velocityX = player.dashDirection * 860;
     player.dashTimer = 0.22;
     player.dashCooldown = 0.55;
-    setState('dash');
+    setRobotState('dash');
+  }
+
+  function spawnEgg() {
+    const width = 58;
+    const height = 72;
+    const startX = missa.x + missa.width * 0.55 - width / 2;
+    const startY = missa.y + missa.height * 0.63;
+    const floorY = HEIGHT - 24;
+    const flightTime = (640 + Math.sqrt(640 * 640 + 2 * 900 * (floorY - startY - height))) / 900;
+    const targetX = 45 + Math.random() * (WIDTH - width - 90);
+
+    eggs.push({
+      x: startX,
+      y: startY,
+      width,
+      height,
+      velocityX: (targetX - startX) / flightTime,
+      velocityY: -640,
+      rotationFrame: 0,
+      animationTimer: 0,
+      broken: false,
+      breakFrame: 0,
+      breakTimer: 0
+    });
+  }
+
+  function updateMissa(dt) {
+    if (missa.throwing) {
+      missa.throwTimer -= dt;
+      missa.animationTimer += dt;
+
+      if (missa.animationTimer >= 0.12) {
+        missa.animationTimer -= 0.12;
+        missa.frameIndex++;
+      }
+
+      if (missa.frameIndex >= 4 || missa.throwTimer <= 0) {
+        missa.throwing = false;
+        missa.frameIndex = 0;
+        missa.animationTimer = 0;
+      }
+    } else {
+      missa.nextThrow -= dt;
+      missa.animationTimer += dt;
+
+      if (missa.animationTimer >= 0.28) {
+        missa.animationTimer -= 0.28;
+        missa.frameIndex = (missa.frameIndex + 1) % 4;
+      }
+
+      if (missa.nextThrow <= 0) {
+        missa.throwing = true;
+        missa.throwTimer = 0.48;
+        missa.animationTimer = 0;
+        missa.frameIndex = 0;
+        spawnEgg();
+        missa.nextThrow = 1.8 + Math.random() * 1.1;
+      }
+    }
+  }
+
+  function overlaps(a, b) {
+    return a.x < b.x + b.width &&
+      a.x + a.width > b.x &&
+      a.y < b.y + b.height &&
+      a.y + a.height > b.y;
+  }
+
+  function updateEggs(dt) {
+    const floorY = HEIGHT - 24;
+    // Slightly inset hitboxes make catching feel fair.
+    const playerHitbox = {
+      x: player.x + 18,
+      y: player.y + 16,
+      width: player.width - 36,
+      height: player.height - 24
+    };
+
+    for (let i = eggs.length - 1; i >= 0; i--) {
+      const egg = eggs[i];
+
+      if (egg.broken) {
+        egg.breakTimer += dt;
+        if (egg.breakTimer >= 0.13) {
+          egg.breakTimer -= 0.13;
+          egg.breakFrame = Math.min(egg.breakFrame + 1, 2);
+        }
+        continue;
+      }
+
+      egg.velocityY += 900 * dt;
+      egg.x += egg.velocityX * dt;
+      egg.y += egg.velocityY * dt;
+
+      egg.animationTimer += dt;
+      if (egg.animationTimer >= 0.09) {
+        egg.animationTimer -= 0.09;
+        egg.rotationFrame = (egg.rotationFrame + 1) % 4;
+      }
+
+      const eggHitbox = {
+        x: egg.x + 13,
+        y: egg.y + 12,
+        width: egg.width - 26,
+        height: egg.height - 24
+      };
+
+      // Catch the egg before checking whether it hits the floor.
+      if (overlaps(playerHitbox, eggHitbox)) {
+        eggs.splice(i, 1);
+        eggsCaught++;
+        continue;
+      }
+
+      if (egg.y + egg.height >= floorY) {
+        egg.y = floorY - egg.height;
+        egg.broken = true;
+        egg.breakFrame = 0;
+        egg.breakTimer = 0;
+        egg.velocityX = 0;
+        egg.velocityY = 0;
+      }
+    }
   }
 
   function update(dt) {
@@ -90,20 +239,19 @@
     if (player.dashTimer > 0) {
       player.dashTimer = Math.max(0, player.dashTimer - dt);
       player.velocityX = player.dashDirection * 860;
-      setState('dash');
+      setRobotState('dash');
 
       if (player.dashTimer === 0) {
-        // End the dash directly: no slipping, stumbling, or recovery animation.
         player.velocityX = 0;
-        setState(input !== 0 ? 'run' : 'idle');
+        setRobotState(input !== 0 ? 'run' : 'idle');
       }
     } else if (input !== 0) {
       player.facing = input;
       player.velocityX = input * 320;
-      setState('run');
+      setRobotState('run');
     } else {
       player.velocityX = 0;
-      setState('idle');
+      setRobotState('idle');
     }
 
     player.x += player.velocityX * dt;
@@ -117,9 +265,8 @@
       if (player.velocityX > 0) player.velocityX = 0;
     }
 
-    const animation = animations[player.state];
+    const animation = robotAnimations[player.state];
     player.animationTimer += dt;
-
     while (player.animationTimer >= animation.duration) {
       player.animationTimer -= animation.duration;
       if (player.frameIndex < animation.frames.length - 1) {
@@ -131,19 +278,46 @@
         break;
       }
     }
+
+    updateMissa(dt);
+    updateEggs(dt);
   }
 
-  function draw() {
-    ctx.clearRect(0, 0, WIDTH, HEIGHT);
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(background, 0, 0, WIDTH, HEIGHT);
+  function drawSheetFrame(sheet, frame, columns, x, y, width, height) {
+    const frameWidth = sheet.width / columns;
+    const frameHeight = sheet.height / 2;
+    const sx = (frame % columns) * frameWidth;
+    const sy = Math.floor(frame / columns) * frameHeight;
 
-    const animation = animations[player.state];
+    ctx.drawImage(
+      sheet,
+      sx, sy, frameWidth, frameHeight,
+      x, y, width, height
+    );
+  }
+
+  function drawMissa() {
+    const frame = missa.throwing ? 4 + Math.min(missa.frameIndex, 3) : missa.frameIndex;
+    drawSheetFrame(missaSheet, frame, FOUR_COLUMNS, missa.x, missa.y, missa.width, missa.height);
+  }
+
+  function drawEggs() {
+    for (const egg of eggs) {
+      if (egg.broken) {
+        // Frames 5, 6 and 7 show the shell cracking and the egg breaking.
+        drawSheetFrame(eggSheet, 5 + egg.breakFrame, FOUR_COLUMNS, egg.x, egg.y, egg.width, egg.height);
+      } else {
+        // The four top-row frames rotate while the egg is in the air.
+        drawSheetFrame(eggSheet, egg.rotationFrame, FOUR_COLUMNS, egg.x, egg.y, egg.width, egg.height);
+      }
+    }
+  }
+
+  function drawPlayer() {
+    const animation = robotAnimations[player.state];
     const frame = animation.frames[player.frameIndex] ?? animation.frames[0];
-    const column = frame % COLUMNS;
-    const row = Math.floor(frame / COLUMNS);
-    const sourceX = column * FRAME_WIDTH;
-    const sourceY = row * FRAME_HEIGHT;
+    const sx = (frame % ROBOT_COLUMNS) * ROBOT_FRAME_WIDTH;
+    const sy = Math.floor(frame / ROBOT_COLUMNS) * ROBOT_FRAME_HEIGHT;
 
     ctx.save();
     if (player.facing < 0) {
@@ -151,17 +325,43 @@
       ctx.scale(-1, 1);
       ctx.drawImage(
         robotSheet,
-        sourceX, sourceY, FRAME_WIDTH, FRAME_HEIGHT,
+        sx, sy, ROBOT_FRAME_WIDTH, ROBOT_FRAME_HEIGHT,
         0, player.y, player.width, player.height
       );
     } else {
       ctx.drawImage(
         robotSheet,
-        sourceX, sourceY, FRAME_WIDTH, FRAME_HEIGHT,
+        sx, sy, ROBOT_FRAME_WIDTH, ROBOT_FRAME_HEIGHT,
         player.x, player.y, player.width, player.height
       );
     }
     ctx.restore();
+  }
+
+  function drawHUD() {
+    ctx.save();
+    ctx.fillStyle = '#171820dd';
+    ctx.fillRect(18, 18, 190, 42);
+    ctx.strokeStyle = '#f5a33b';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(18, 18, 190, 42);
+    ctx.fillStyle = '#fff0d5';
+    ctx.font = '22px monospace';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('HUEVOS: ' + eggsCaught, 30, 39);
+    ctx.restore();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, WIDTH, HEIGHT);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(background, 0, 0, WIDTH, HEIGHT);
+
+    // Draw the thrower behind the eggs and Robert.
+    drawMissa();
+    drawEggs();
+    drawPlayer();
+    drawHUD();
   }
 
   function loop(timestamp) {
