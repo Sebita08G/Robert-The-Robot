@@ -113,11 +113,11 @@
     const width = 58;
     const height = 72;
 
-    // Missa's final throwing frame is frame 7 (bottom row, fourth column).
-    // The raised hand is near the right edge and upper half of that frame.
-    const handX = missa.x + missa.width * 0.91;
-    const handY = missa.y + missa.height * 0.41;
-    const startX = handX - width * 0.45;
+    // The egg is released from the palm in Missa's final raised-hand pose
+    // (frame 7: bottom row, fourth column).
+    const handX = missa.x + missa.width * 0.82;
+    const handY = missa.y + missa.height * 0.35;
+    const startX = handX - width * 0.5;
     const startY = handY - height * 0.5;
 
     // Give the egg enough upward speed to travel completely above the canvas,
@@ -185,7 +185,8 @@
         missa.throwing = true;
         missa.animationTimer = 0;
         missa.frameIndex = 0;
-        missa.nextThrow = 1.0 + Math.random() * 0.5;
+        // Short pause after each throw: much denser egg waves.
+        missa.nextThrow = 0.15 + Math.random() * 0.2;
       }
     }
   }
