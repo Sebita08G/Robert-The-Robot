@@ -63,6 +63,7 @@
   };
 
   const eggs = [];
+  let lastEggTargetX = null;
   let eggsCaught = 0;
   let previousTime = 0;
   let loaded = 0;
@@ -130,12 +131,18 @@
       -launchVelocityY +
       Math.sqrt(launchVelocityY * launchVelocityY + 2 * gravity * distanceToFloor)
     ) / gravity;
-    // Keep landing points within a fair reaction range of Robert's current position.
+    // Keep each landing zone close to Robert and to the previous egg's landing zone.
+    // This prevents impossible, screen-wide jumps between consecutive catches.
     const playerCenter = player.x + player.width / 2;
-    const targetRange = 260;
-    const minTargetX = Math.max(35, playerCenter - targetRange);
-    const maxTargetX = Math.min(WIDTH - width - 35, playerCenter + targetRange);
-    const targetX = minTargetX + Math.random() * (maxTargetX - minTargetX);
+    const previousTarget = lastEggTargetX ?? playerCenter;
+    const mapMin = 35;
+    const mapMax = WIDTH - width - 35;
+    const minTargetX = Math.max(mapMin, playerCenter - 190, previousTarget - 115);
+    const maxTargetX = Math.min(mapMax, playerCenter + 190, previousTarget + 115);
+    const targetX = minTargetX <= maxTargetX
+      ? minTargetX + Math.random() * (maxTargetX - minTargetX)
+      : Math.max(mapMin, Math.min(mapMax, (playerCenter + previousTarget) / 2));
+    lastEggTargetX = targetX;
 
     eggs.push({
       x: startX,
@@ -200,12 +207,13 @@
 
   function updateEggs(dt) {
     const floorY = HEIGHT - 24;
-    // Slightly inset hitboxes make catching feel fair.
+    // Shrink the upper edge of Robert's catch hitbox downward so an egg
+    // must visibly reach his body before it is collected.
     const playerHitbox = {
       x: player.x + 18,
-      y: player.y + 16,
+      y: player.y + 34,
       width: player.width - 36,
-      height: player.height - 24
+      height: player.height - 42
     };
 
     for (let i = eggs.length - 1; i >= 0; i--) {
