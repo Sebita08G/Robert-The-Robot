@@ -28,7 +28,7 @@
   missaSheet.src = 'assets/images/missa/missa.png';
   eggSheet.src = 'assets/images/items/egg.png';
   bananaSheet.src = 'assets/images/items/banana.png';
-  starPaddleSheet.src = 'assets/images/items/star-paddle.webp';
+  starPaddleSheet.src = 'assets/images/items/invencibility.png';
 
   const keys = new Set();
 
@@ -218,7 +218,7 @@
   }
 
   function spawnStarPaddleFromHand(side) {
-    const width = 88;
+    const width = 72;
     const height = 88;
     const handOffsetX = side === 'left' ? 0.18 : 0.82;
     const startX = missa.x + missa.width * handOffsetX - width * 0.5;
