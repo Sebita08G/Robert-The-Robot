@@ -21,12 +21,14 @@
   const missaSheet = new Image();
   const eggSheet = new Image();
   const bananaSheet = new Image();
+  const starPaddleSheet = new Image();
 
   background.src = 'assets/images/stage/stage.png';
   robotSheet.src = 'assets/images/player/player.png';
   missaSheet.src = 'assets/images/missa/missa.png';
   eggSheet.src = 'assets/images/items/egg.png';
   bananaSheet.src = 'assets/images/items/banana.png';
+  starPaddleSheet.src = 'assets/images/items/star-paddle.webp';
 
   const keys = new Set();
 
@@ -43,7 +45,9 @@
     dashCooldown: 0,
     animationTimer: 0,
     frameIndex: 0,
-    slipTimer: 0
+    slipTimer: 0,
+    invincibleTimer: 0,
+    invinciblePulse: 0
   };
 
   const robotAnimations = {
@@ -69,6 +73,8 @@
 
   const eggs = [];
   const bananas = [];
+  const starPaddles = [];
+  let throwsSinceStarPaddle = 0;
   let lastEggTargetX = null;
   let throwsSinceBanana = 0;
   let eggsCaught = 0;
@@ -79,14 +85,14 @@
 
   function assetLoaded() {
     loaded++;
-    if (loaded === 5 && !started) {
+    if (loaded === 6 && !started) {
       started = true;
       loading.classList.add('hidden');
       requestAnimationFrame(loop);
     }
   }
 
-  for (const asset of [background, robotSheet, missaSheet, eggSheet, bananaSheet]) {
+  for (const asset of [background, robotSheet, missaSheet, eggSheet, bananaSheet, starPaddleSheet]) {
     asset.addEventListener('load', assetLoaded);
     asset.addEventListener('error', () => {
       loading.textContent = 'NO SE PUDO CARGAR UNO DE LOS RECURSOS';
@@ -211,6 +217,37 @@
     });
   }
 
+  function spawnStarPaddleFromHand(side) {
+    const width = 88;
+    const height = 88;
+    const handOffsetX = side === 'left' ? 0.18 : 0.82;
+    const startX = missa.x + missa.width * handOffsetX - width * 0.5;
+    const startY = missa.y + missa.height * 0.35 - height * 0.5;
+    const gravity = 90;
+    const launchVelocityY = -300;
+    const floorY = HEIGHT - 24;
+    const distanceToFloor = floorY - startY - height;
+    const flightTime = (-launchVelocityY + Math.sqrt(launchVelocityY * launchVelocityY + 2 * gravity * distanceToFloor)) / gravity;
+    const playerCenter = player.x + player.width / 2;
+    const previousTarget = lastEggTargetX ?? playerCenter;
+    const mapMin = 35;
+    const mapMax = WIDTH - width - 35;
+    const dashReach = 180;
+    const targetSpacing = 420;
+    const minTargetX = Math.max(mapMin, playerCenter - dashReach, previousTarget - targetSpacing);
+    const maxTargetX = Math.min(mapMax, playerCenter + dashReach, previousTarget + targetSpacing);
+    const targetX = minTargetX <= maxTargetX
+      ? minTargetX + Math.random() * (maxTargetX - minTargetX)
+      : Math.max(mapMin, Math.min(mapMax, playerCenter + (Math.random() * 2 - 1) * dashReach));
+    lastEggTargetX = targetX;
+    starPaddles.push({
+      x: startX, y: startY, width, height,
+      velocityX: (targetX - startX) / flightTime,
+      velocityY: launchVelocityY, gravity,
+      frame: 0, animationTimer: 0, onFloor: false
+    });
+  }
+
   function triggerSlip() {
     if (player.slipTimer > 0) return;
     // Five complete slip/recovery poses at 0.12 s each.
@@ -248,6 +285,11 @@
         if (missa.frameIndex === 3) {
           // Each throw has a 20% banana chance. After four eggs in a row,
           // force a banana so at least one appears in every five throws.
+          throwsSinceStarPaddle++;
+          if (throwsSinceStarPaddle >= 50) {
+            spawnStarPaddleFromHand(missa.nextThrowSide);
+            throwsSinceStarPaddle = 0;
+          } else {
           const throwBanana = throwsSinceBanana >= 4 || Math.random() < 0.20;
           if (throwBanana) {
             spawnBananaFromHand(missa.nextThrowSide);
@@ -255,6 +297,7 @@
           } else {
             spawnEggFromHand(missa.nextThrowSide);
             throwsSinceBanana++;
+          }
           }
           missa.nextThrowSide = missa.nextThrowSide === 'right' ? 'left' : 'right';
         }
@@ -380,6 +423,12 @@
         width: banana.width - 20, height: banana.height - 18
       };
       if (overlaps(playerHitbox, hitbox)) {
+        // Star-paddle power removes any banana touched, in the air or on the floor.
+        if (player.invincibleTimer > 0) {
+          bananas.splice(i, 1);
+          continue;
+        }
+
         // A dash clears a banana that has already landed without slipping.
         if (banana.onFloor && player.dashTimer > 0) {
           bananas.splice(i, 1);
@@ -409,8 +458,55 @@
     }
   }
 
+  function updateStarPaddles(dt) {
+    const floorY = HEIGHT - 24;
+    const playerHitbox = {
+      x: player.x + 18, y: player.y + 34,
+      width: player.width - 36, height: player.height - 42
+    };
+    for (let i = starPaddles.length - 1; i >= 0; i--) {
+      const star = starPaddles[i];
+      if (!star.onFloor) {
+        star.velocityY += star.gravity * dt;
+        star.x += star.velocityX * dt;
+        star.y += star.velocityY * dt;
+        star.animationTimer += dt;
+        if (star.animationTimer >= 0.10) {
+          star.animationTimer -= 0.10;
+          star.frame = (star.frame + 1) % 4;
+        }
+      } else {
+        star.animationTimer += dt;
+        if (star.animationTimer >= 0.16) {
+          star.animationTimer -= 0.16;
+          star.frame = 4 + ((star.frame - 4 + 1) % 4);
+        }
+      }
+      const hitbox = {
+        x: star.x + 8, y: star.y + 8,
+        width: star.width - 16, height: star.height - 16
+      };
+      if (overlaps(playerHitbox, hitbox)) {
+        player.invincibleTimer = 10;
+        player.invinciblePulse = 0;
+        starPaddles.splice(i, 1);
+        continue;
+      }
+      if (!star.onFloor && star.y + star.height >= floorY) {
+        star.y = floorY - star.height;
+        star.velocityX = 0;
+        star.velocityY = 0;
+        star.onFloor = true;
+        star.frame = 4;
+        star.animationTimer = 0;
+      }
+    }
+  }
+
   function update(dt) {
     gameElapsedTime += dt;
+    player.invincibleTimer = Math.max(0, player.invincibleTimer - dt);
+    if (player.invincibleTimer > 0) player.invinciblePulse += dt;
     player.dashCooldown = Math.max(0, player.dashCooldown - dt);
     const input = horizontalInput();
 
@@ -466,6 +562,7 @@
 
     updateMissa(dt);
     updateEggs(dt);
+    updateStarPaddles(dt);
     updateBananas(dt);
   }
 
@@ -485,6 +582,12 @@
   function drawMissa() {
     const frame = missa.throwing ? 4 + Math.min(missa.frameIndex, 3) : missa.frameIndex;
     drawSheetFrame(missaSheet, frame, FOUR_COLUMNS, missa.x, missa.y, missa.width, missa.height);
+  }
+
+  function drawStarPaddles() {
+    for (const star of starPaddles) {
+      drawSheetFrame(starPaddleSheet, star.frame, FOUR_COLUMNS, star.x, star.y, star.width, star.height);
+    }
   }
 
   function drawBananas() {
@@ -550,6 +653,12 @@
     const sy = Math.floor(frame / ROBOT_COLUMNS) * ROBOT_FRAME_HEIGHT;
 
     ctx.save();
+    if (player.invincibleTimer > 0) {
+      const glow = 0.65 + 0.35 * Math.sin(player.invinciblePulse * 15);
+      ctx.shadowColor = '#fff36b';
+      ctx.shadowBlur = 18 + glow * 18;
+      ctx.globalAlpha = 0.78 + glow * 0.22;
+    }
     if (player.facing < 0) {
       ctx.translate(player.x + player.width, 0);
       ctx.scale(-1, 1);
@@ -590,6 +699,7 @@
     // Draw the thrower behind the eggs and Robert.
     drawMissa();
     drawEggs();
+    drawStarPaddles();
     drawBananas();
     drawPlayer();
     drawHUD();
