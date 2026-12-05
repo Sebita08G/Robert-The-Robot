@@ -2,6 +2,8 @@
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas.getContext('2d');
   const loading = document.getElementById('loading');
+  const pauseButton = document.getElementById('pauseButton');
+  const restartButton = document.getElementById('restartButton');
 
   const WIDTH = canvas.width;
   const HEIGHT = canvas.height;
@@ -82,6 +84,9 @@
   let lastEggTargetX = null;
   let throwsSinceBanana = 0;
   let eggsCaught = 0;
+  let eggsMissed = 0;
+  let isPaused = false;
+  let gameOver = false;
   let elephantCelebrationTimer = 0;
   let elephantAnimationTimer = 0;
   let elephantFrame = 0;
@@ -400,6 +405,8 @@
         egg.breakTimer = 0;
         egg.velocityX = 0;
         egg.velocityY = 0;
+        eggsMissed++;
+        if (eggsMissed >= 5) gameOver = true;
       }
     }
   }
@@ -516,6 +523,7 @@
   }
 
   function update(dt) {
+    if (gameOver || isPaused) return;
     gameElapsedTime += dt;
     if (elephantCelebrationTimer > 0) {
       elephantCelebrationTimer = Math.max(0, elephantCelebrationTimer - dt);
@@ -707,10 +715,10 @@
     if (elephantCelebrationTimer <= 0) return;
     // ELEPHANT.png contains two square frames side by side: normal and sparkling.
     const frameSize = elephantSheet.height;
-    const displaySize = 240;
+    const displaySize = 180;
     const sx = elephantFrame * frameSize;
     const textFrameHeight = elephantTextSheet.height / 2;
-    const textWidth = 500;
+    const textWidth = 380;
     const textHeight = textWidth * textFrameHeight / elephantTextSheet.width;
     ctx.save();
     // The title sheet has two horizontal frames stacked vertically.
@@ -718,14 +726,14 @@
       elephantTextSheet,
       0, elephantFrame * textFrameHeight,
       elephantTextSheet.width, textFrameHeight,
-      (WIDTH - textWidth) / 2, 85,
+      (WIDTH - textWidth) / 2, 35,
       textWidth, textHeight
     );
     ctx.drawImage(
       elephantSheet,
       sx, 0, frameSize, frameSize,
       (WIDTH - displaySize) / 2,
-      210,
+      145,
       displaySize, displaySize
     );
     ctx.restore();
@@ -734,14 +742,15 @@
   function drawHUD() {
     ctx.save();
     ctx.fillStyle = '#171820dd';
-    ctx.fillRect(18, 18, 190, 42);
+    ctx.fillRect(18, 18, 210, 78);
     ctx.strokeStyle = '#f5a33b';
     ctx.lineWidth = 2;
-    ctx.strokeRect(18, 18, 190, 42);
+    ctx.strokeRect(18, 18, 210, 78);
     ctx.fillStyle = '#fff0d5';
     ctx.font = '22px monospace';
     ctx.textBaseline = 'middle';
     ctx.fillText('HUEVOS: ' + eggsCaught, 30, 39);
+    ctx.fillText('PERDIDOS: ' + eggsMissed + '/5', 30, 78);
     ctx.restore();
   }
 
@@ -758,17 +767,76 @@
     drawPlayer();
     drawElephantCelebration();
     drawHUD();
+    if (isPaused || gameOver) {
+      ctx.save();
+      ctx.fillStyle = '#10121bd9';
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#fff0d5';
+      ctx.font = '32px monospace';
+      ctx.fillText(gameOver ? '¡HAS PERDIDO!' : 'PAUSA', WIDTH / 2, HEIGHT / 2 - 12);
+      ctx.font = '18px monospace';
+      ctx.fillText(gameOver ? 'Pulsa REINICIAR para volver a jugar' : 'Pulsa CONTINUAR para seguir', WIDTH / 2, HEIGHT / 2 + 30);
+      ctx.restore();
+    }
   }
 
   function loop(timestamp) {
     const dt = Math.min((timestamp - (previousTime || timestamp)) / 1000, 0.04);
     previousTime = timestamp;
-    update(dt);
+    if (!isPaused && !gameOver) update(dt);
     draw();
     requestAnimationFrame(loop);
   }
 
+  function restartGame() {
+    eggs.length = 0;
+    bananas.length = 0;
+    starPaddles.length = 0;
+    throwsSinceStarPaddle = 0;
+    lastEggTargetX = null;
+    throwsSinceBanana = 0;
+    eggsCaught = 0;
+    eggsMissed = 0;
+    elephantCelebrationTimer = 0;
+    elephantAnimationTimer = 0;
+    elephantFrame = 0;
+    gameElapsedTime = 0;
+    isPaused = false;
+    gameOver = false;
+    player.x = WIDTH / 2 - 56;
+    player.velocityX = 0;
+    player.facing = 1;
+    player.state = 'idle';
+    player.dashDirection = 1;
+    player.dashTimer = 0;
+    player.dashCooldown = 0;
+    player.animationTimer = 0;
+    player.frameIndex = 0;
+    player.slipTimer = 0;
+    player.invincibleTimer = 0;
+    player.invinciblePulse = 0;
+    missa.throwing = false;
+    missa.animationTimer = 0;
+    missa.frameIndex = 0;
+    missa.nextThrow = 1.4;
+    missa.nextThrowSide = 'right';
+    keys.clear();
+    pauseButton.textContent = 'PAUSAR';
+    previousTime = 0;
+  }
+
+  pauseButton.addEventListener('click', () => {
+    if (gameOver) return;
+    isPaused = !isPaused;
+    pauseButton.textContent = isPaused ? 'CONTINUAR' : 'PAUSAR';
+    keys.clear();
+  });
+  restartButton.addEventListener('click', restartGame);
+
   document.addEventListener('keydown', event => {
+    if (isPaused || gameOver) return;
     const key = event.key;
     if (['ArrowLeft', 'ArrowRight', ' ', 'Shift'].includes(key)) event.preventDefault();
     keys.add(key);
