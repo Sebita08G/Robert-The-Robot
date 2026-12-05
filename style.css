@@ -117,3 +117,22 @@ canvas {
   .controls { gap: 15px; }
   .hint { width: 100%; margin: 0; }
 }
+
+.game-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin: 0 0 10px;
+}
+.game-actions button {
+  padding: 9px 14px;
+  border: 2px solid #f5a33b;
+  border-bottom-width: 4px;
+  border-radius: 4px;
+  color: #fff0d5;
+  background: #343845;
+  font: 10px 'Press Start 2P', monospace;
+  cursor: pointer;
+}
+.game-actions button:hover { background: #4a5060; }
+.game-actions button:active { transform: translateY(2px); border-bottom-width: 2px; }
