@@ -23,6 +23,7 @@
   const bananaSheet = new Image();
   const starPaddleSheet = new Image();
   const elephantSheet = new Image();
+  const elephantTextSheet = new Image();
 
   background.src = 'assets/images/stage/stage.png';
   robotSheet.src = 'assets/images/player/player.png';
@@ -31,6 +32,7 @@
   bananaSheet.src = 'assets/images/items/banana.png';
   starPaddleSheet.src = 'assets/images/items/invencibility.png';
   elephantSheet.src = 'assets/images/items/ELEPHANT.png';
+  elephantTextSheet.src = 'assets/images/items/elephant_text.webp';
 
   const keys = new Set();
 
@@ -90,14 +92,14 @@
 
   function assetLoaded() {
     loaded++;
-    if (loaded === 7 && !started) {
+    if (loaded === 8 && !started) {
       started = true;
       loading.classList.add('hidden');
       requestAnimationFrame(loop);
     }
   }
 
-  for (const asset of [background, robotSheet, missaSheet, eggSheet, bananaSheet, starPaddleSheet, elephantSheet]) {
+  for (const asset of [background, robotSheet, missaSheet, eggSheet, bananaSheet, starPaddleSheet, elephantSheet, elephantTextSheet]) {
     asset.addEventListener('load', assetLoaded);
     asset.addEventListener('error', () => {
       loading.textContent = 'NO SE PUDO CARGAR UNO DE LOS RECURSOS';
@@ -707,12 +709,23 @@
     const frameSize = elephantSheet.height;
     const displaySize = 300;
     const sx = elephantFrame * frameSize;
+    const textFrameHeight = elephantTextSheet.height / 2;
+    const textWidth = 600;
+    const textHeight = textWidth * textFrameHeight / elephantTextSheet.width;
     ctx.save();
+    // The title sheet has two horizontal frames stacked vertically.
+    ctx.drawImage(
+      elephantTextSheet,
+      0, elephantFrame * textFrameHeight,
+      elephantTextSheet.width, textFrameHeight,
+      (WIDTH - textWidth) / 2, 72,
+      textWidth, textHeight
+    );
     ctx.drawImage(
       elephantSheet,
       sx, 0, frameSize, frameSize,
       (WIDTH - displaySize) / 2,
-      (HEIGHT - displaySize) / 2,
+      210,
       displaySize, displaySize
     );
     ctx.restore();
