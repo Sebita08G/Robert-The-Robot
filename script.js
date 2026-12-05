@@ -32,7 +32,7 @@
   bananaSheet.src = 'assets/images/items/banana.png';
   starPaddleSheet.src = 'assets/images/items/invencibility.png';
   elephantSheet.src = 'assets/images/items/ELEPHANT.png';
-  elephantTextSheet.src = 'assets/images/items/elephant_text.webp';
+  elephantTextSheet.src = 'assets/images/items/elephant_text.png';
 
   const keys = new Set();
 
