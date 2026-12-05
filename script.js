@@ -733,7 +733,7 @@
       elephantSheet,
       sx, 0, frameSize, frameSize,
       (WIDTH - displaySize) / 2,
-      145,
+      105,
       displaySize, displaySize
     );
     ctx.restore();
