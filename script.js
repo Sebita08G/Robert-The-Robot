@@ -386,7 +386,7 @@
         eggs.splice(i, 1);
         eggsCaught++;
         if (eggsCaught % 100 === 0) {
-          elephantCelebrationTimer = 2.2;
+          elephantCelebrationTimer = 5;
           elephantAnimationTimer = 0;
           elephantFrame = 0;
         }
@@ -707,10 +707,10 @@
     if (elephantCelebrationTimer <= 0) return;
     // ELEPHANT.png contains two square frames side by side: normal and sparkling.
     const frameSize = elephantSheet.height;
-    const displaySize = 300;
+    const displaySize = 240;
     const sx = elephantFrame * frameSize;
     const textFrameHeight = elephantTextSheet.height / 2;
-    const textWidth = 600;
+    const textWidth = 500;
     const textHeight = textWidth * textFrameHeight / elephantTextSheet.width;
     ctx.save();
     // The title sheet has two horizontal frames stacked vertically.
@@ -718,7 +718,7 @@
       elephantTextSheet,
       0, elephantFrame * textFrameHeight,
       elephantTextSheet.width, textFrameHeight,
-      (WIDTH - textWidth) / 2, 72,
+      (WIDTH - textWidth) / 2, 85,
       textWidth, textHeight
     );
     ctx.drawImage(
